@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BG – GELPRO</title>
+<meta name="description" content="Entrada al portal de BG Construcciones y GELPRO">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BG – GELPRO">
+<link rel="apple-touch-icon" sizes="192x192" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1d2226;background:#fff}
+[hidden]{display:none!important}
+#guia{min-height:100%;max-width:26rem;margin:0 auto;padding:calc(2rem + env(safe-area-inset-top)) 1.25rem calc(2rem + env(safe-area-inset-bottom))}
+#guia img{display:block;width:112px;height:112px;border:1px solid #dfe3e6;border-radius:24px;margin-bottom:1.25rem}
+h1{font-size:1.5rem;line-height:1.25;margin:0 0 .5rem}
+p{margin:0 0 1rem}
+ol{margin:0 0 1.5rem;padding-left:1.4rem}
+li{margin-bottom:.5rem}
+button{font:inherit;font-weight:600;width:100%;min-height:48px;border-radius:8px;border:1px solid #1b4f95;background:#1b4f95;color:#fff;cursor:pointer;margin-bottom:.75rem}
+button.otro{background:#fff;color:#1b4f95}
+button:focus-visible{outline:3px solid #e98b36;outline-offset:2px}
+#app{position:fixed;inset:env(safe-area-inset-top) 0 0 0}
+#app iframe{width:100%;height:100%;border:0;display:block}
+#carga{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:1rem;background:#fff;color:#4a545c}
+#carga img{width:96px;height:96px}
+</style>
+</head>
+<body>
+<main id="guia" hidden>
+  <img src="apple-touch-icon.png" alt="Logo de BG y GELPRO">
+  <h1>Ponga el portal en su celular</h1>
+  <p>Queda con su ícono, como cualquier otra aplicación. Se hace una sola vez.</p>
+  <ol id="pasos"></ol>
+  <button id="instalar" hidden>Instalar</button>
+  <button id="entrar" class="otro">Entrar sin instalar</button>
+</main>
+<div id="app" hidden>
+  <div id="carga"><img src="apple-touch-icon.png" alt=""><span>Abriendo el portal…</span></div>
+</div>
+<noscript>Active JavaScript en el navegador para abrir el portal.</noscript>
+<script>
+const PORTAL = 'https://script.google.com/macros/s/AKfycbx0di6ArjNxU-pC1lOiXIVw5fylXv5VRoAT12bHFv9ATrjYQhiusPljeKIe4HXZuzJq/exec';
+const $ = id => document.getElementById(id), ua = navigator.userAgent;
+const iphone = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
+const instalada = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+
+function abrir() {
+  $('guia').hidden = true; $('app').hidden = false;
+  if ($('app').querySelector('iframe')) return;
+  const f = document.createElement('iframe');
+  f.title = 'Portal BG – GELPRO'; f.allow = 'camera; clipboard-write'; f.src = PORTAL;
+  f.onload = () => { $('carga').hidden = true; };
+  $('app').prepend(f);
+}
+
+const PASOS = {
+  iphone: ['Abra esta página en Safari.', 'Toque Compartir, el cuadrito con la flecha hacia arriba. Si no lo ve, toque primero los tres puntos.', 'Toque «Agregar a inicio». Puede estar más abajo en la lista.', 'Deje activado «Abrir como app web» y toque «Agregar».'],
+  android: ['Abra esta página en Chrome.', 'Toque los tres puntos de arriba a la derecha.', 'Toque «Agregar a pantalla principal» y luego «Instalar».']
+};
+if (instalada || !(iphone || android)) abrir();
+else {
+  PASOS[iphone ? 'iphone' : 'android'].forEach(t => { const li = document.createElement('li'); li.textContent = t; $('pasos').append(li); });
+  $('guia').hidden = false;
+}
+$('entrar').onclick = abrir;
+
+let aviso = null;
+addEventListener('beforeinstallprompt', e => { if (!android) return; e.preventDefault(); aviso = e; $('instalar').hidden = false; $('pasos').hidden = true; });
+$('instalar').onclick = async () => { if (!aviso) return; aviso.prompt(); await aviso.userChoice; aviso = null; $('instalar').hidden = true; $('pasos').hidden = false; };
+</script>
+</body>
+</html>
