@@ -32,6 +32,13 @@ button:focus-visible{outline:3px solid #e98b36;outline-offset:2px}
 #app iframe{width:100%;height:100%;border:0;display:block}
 #carga{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:1rem;background:#fff;color:#4a545c}
 #carga img{width:96px;height:96px}
+#herr{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;background:#fff;padding-top:env(safe-area-inset-top)}
+#herr header{display:flex;align-items:center;gap:.25rem;border-bottom:1px solid #dfe3e6;min-height:52px}
+#herr button{width:auto;margin:0;border:0;border-radius:0;background:none;color:#1b4f95;padding:0 1rem;min-height:52px;white-space:nowrap}
+#herr b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:1rem}
+#marco{flex:1;position:relative}
+#marco iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#marco p{position:absolute;inset:0;display:grid;place-content:center;margin:0;color:#4a545c}
 </style>
 </head>
 <body>
@@ -46,6 +53,10 @@ button:focus-visible{outline:3px solid #e98b36;outline-offset:2px}
 <div id="app" hidden>
   <div id="carga"><img src="apple-touch-icon.png" alt=""><span>Abriendo el portal…</span></div>
 </div>
+<section id="herr" aria-label="Herramienta" hidden>
+  <header><button id="volver">‹ Volver</button><b id="nombre"></b></header>
+  <div id="marco"></div>
+</section>
 <noscript>Active JavaScript en el navegador para abrir el portal.</noscript>
 <script>
 const PORTAL = 'https://script.google.com/macros/s/AKfycbx0di6ArjNxU-pC1lOiXIVw5fylXv5VRoAT12bHFv9ATrjYQhiusPljeKIe4HXZuzJq/exec';
@@ -59,8 +70,26 @@ function abrir() {
   const f = document.createElement('iframe');
   f.title = 'Portal BG – GELPRO'; f.allow = 'camera; clipboard-write'; f.src = PORTAL;
   f.onload = () => { $('carga').hidden = true; };
-  $('app').prepend(f);
+  $('app').prepend(f); marco = f;
 }
+
+/* Las herramientas se abren aquí mismo, sin las cuentas de Google del navegador, para que no se confundan. */
+let marco = null;
+const HERR = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\?[^#]*$/;
+function esPortal(w) { try { for (let i = 0; marco && w && i < 5; i++) { if (w === marco.contentWindow) return true; if (w === w.parent) return false; w = w.parent; } } catch (e) {} return false; }
+addEventListener('message', e => {
+  const d = e.data;
+  if (!d || typeof d !== 'object' || !/^https:\/\/[\w-]+\.googleusercontent\.com$/.test(e.origin) || !esPortal(e.source)) return;
+  if (d.bg === 'hola') e.source.postMessage({ bg: 'dentro' }, e.origin);
+  if (d.bg === 'abrir' && HERR.test(d.url)) {
+    const f = document.createElement('iframe'), p = document.createElement('p'), n = String(d.nombre || '').slice(0, 60);
+    p.textContent = 'Abriendo…'; f.credentialless = true; f.title = n; f.allow = 'camera; clipboard-write'; f.referrerPolicy = 'no-referrer'; f.src = d.url; f.onload = () => p.remove();
+    $('nombre').textContent = n; $('marco').replaceChildren(p, f);
+    if ($('herr').hidden) { $('herr').hidden = false; history.pushState({ herr: 1 }, ''); }
+  }
+});
+addEventListener('popstate', () => { $('herr').hidden = true; $('marco').replaceChildren(); });
+$('volver').onclick = () => history.back();
 
 const PASOS = {
   iphone: ['Abra esta página en Safari.', 'Toque Compartir, el cuadrito con la flecha hacia arriba. Si no lo ve, toque primero los tres puntos.', 'Toque «Agregar a inicio». Puede estar más abajo en la lista.', 'Deje activado «Abrir como app web» y toque «Agregar».'],
